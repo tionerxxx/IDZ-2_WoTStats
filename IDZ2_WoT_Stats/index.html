@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World of Tanks Achievement Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --accent-color: #ff5722;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #333333;
+            --success-color: #4caf50;
+            --danger-color: #f44336;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            margin-top: 20px;
+        }
+
+            header h1 {
+                font-size: 2.5rem;
+                color: var(--accent-color);
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                margin-bottom: 8px;
+            }
+
+            header p {
+                color: var(--text-muted);
+                font-size: 0.95rem;
+            }
+
+        .search-container {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto 30px auto;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+        }
+
+            .search-box input {
+                flex: 1;
+                padding: 14px 20px;
+                border-radius: 6px;
+                border: 1px solid var(--border-color);
+                background: #2c2c2c;
+                color: #fff;
+                font-size: 1rem;
+                outline: none;
+                transition: border-color 0.3s;
+            }
+
+                .search-box input:focus {
+                    border-color: var(--accent-color);
+                }
+
+            .search-box button {
+                padding: 0 30px;
+                border: none;
+                background: var(--accent-color);
+                color: #fff;
+                font-size: 1rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: background 0.3s, transform 0.1s;
+            }
+
+                .search-box button:hover {
+                    background: #e64a19;
+                }
+
+                .search-box button:active {
+                    transform: scale(0.98);
+                }
+
+        .error-banner {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto 20px auto;
+            padding: 15px 20px;
+            background: rgba(244, 67, 54, 0.15);
+            border-left: 4px solid var(--danger-color);
+            color: #ff8a80;
+            border-radius: 4px;
+            display: none;
+            font-size: 0.95rem;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loader-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,87,34,0.1);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+            margin: 0 auto 10px auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        main {
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            display: none;
+            flex-direction: column;
+            gap: 24px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dashboard-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .profile-box {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .profile-avatar {
+            width: 64px;
+            height: 64px;
+            background: #333;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #444;
+            overflow: hidden;
+        }
+
+            .profile-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+            }
+
+        .profile-names h2 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .profile-names p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+            .data-table tr {
+                border-bottom: 1px solid #2a2a2a;
+            }
+
+                .data-table tr:last-child {
+                    border-bottom: none;
+                }
+
+            .data-table td {
+                padding: 12px 0;
+                font-size: 0.95rem;
+            }
+
+                .data-table td:last-child {
+                    text-align: right;
+                    font-weight: 700;
+                }
+
+            .data-table .highlight {
+                color: var(--accent-color);
+                font-size: 1.05rem;
+            }
+
+            .data-table .success-text {
+                color: var(--success-color);
+            }
+
+            .data-table .danger-text {
+                color: var(--danger-color);
+            }
+
+        .tank-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tank-item {
+            display: flex;
+            align-items: center;
+            background: #252525;
+            border-radius: 6px;
+            padding: 12px 16px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .tank-icon {
+            width: 65px;
+            height: 34px;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a1a1a;
+            border-radius: 4px;
+            padding: 2px;
+        }
+
+            .tank-icon img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+            }
+
+        .tank-name {
+            flex: 1;
+            font-weight: 500;
+            font-size: 1rem;
+            color: #eee;
+        }
+
+        .tank-stats {
+            text-align: right;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+            .tank-stats span {
+                font-weight: 700;
+                color: #fff;
+            }
+
+            .tank-stats .win-badge {
+                color: var(--success-color);
+                margin-left: 8px;
+                font-weight: 700;
+            }
+
+        footer {
+            text-align: center;
+            color: #555555;
+            font-size: 0.8rem;
+            margin-top: 40px;
+            padding-top: 15px;
+            border-top: 1px solid #1a1a1a;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>World of Tanks Achievement Monitor</h1>
+        <p>Индивидуальное домашнее задание - Публичный API Wargaming.NET (EU Кластер)</p>
+    </header>
+
+    <div class="search-container">
+        <div class="search-box">
+            <input type="text" id="nicknameInput" placeholder="Введите никнейм игрока (мин. 3 символа)..." value="Skill4ltu">
+            <button id="searchBtn">Поиск</button>
+        </div>
+    </div>
+
+    <div class="error-banner" id="errorBanner"></div>
+
+    <div class="loader" id="loader">
+        <div class="loader-spinner"></div>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Запрос к базам данных Wargaming...</p>
+    </div>
+
+    <main id="statsDashboard">
+        <div class="dashboard-row">
+            <div class="card">
+                <div class="card-title">Профиль аккаунта</div>
+                <div class="profile-box">
+                    <div class="profile-avatar" id="playerAvatar">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="#666"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" /></svg>
+                    </div>
+                    <div class="profile-names">
+                        <h2 id="txtNickname">-</h2>
+                        <p id="txtClanStatus">Не состоит в клане</p>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <tr><td>ID Аккаунта</td><td id="txtAccountId">-</td></tr>
+                    <tr><td>Личный рейтинг (WGR)</td><td id="txtGlobalRating" class="highlight">-</td></tr>
+                    <tr><td>Язык клиента</td><td id="txtLanguage">-</td></tr>
+                    <tr><td>Дата регистрации</td><td id="txtCreatedAt">-</td></tr>
+                    <tr><td>Последний бой</td><td id="txtLastBattle">-</td></tr>
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Общие достижения</div>
+                <table class="data-table">
+                    <tr><td>Всего боёв</td><td id="txtBattles">-</td></tr>
+                    <tr><td>Процент побед</td><td id="txtWinRate" class="success-text">-</td></tr>
+                    <tr><td>Победы</td><td id="txtWins" style="color: #81c784;">-</td></tr>
+                    <tr><td>Поражения</td><td id="txtLosses" style="color: #e57373;">-</td></tr>
+                    <tr><td>Ничьи</td><td id="txtDraws">-</td></tr>
+                    <tr><td>Точность попаданий</td><td id="txtHitsPercent">-</td></tr>
+                    <tr><td>Уничтожено за бой (ср.)</td><td id="txtAvgFrags">-</td></tr>
+                    <tr><td>Обнаружено врагов</td><td id="txtSpotted">-</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Расширенная статистика: ТОП-3 техники (по количеству боёв)</div>
+            <div class="tank-list" id="tankListContainer">
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Разработано в рамках ИДЗ - Node.js Express Бэкенд & Pure JS Фронтенд - Без использования токенов авторизации.
+    </footer>
+
+    <script>
+        const nicknameInput = document.getElementById('nicknameInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const errorBanner = document.getElementById('errorBanner');
+        const loader = document.getElementById('loader');
+        const dashboard = document.getElementById('statsDashboard');
+
+        searchBtn.addEventListener('click', performSearch);
+        nicknameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performSearch(); });
+
+        async function performSearch() {
+            const nick = nicknameInput.value.trim();
+            if (!nick || nick.length < 3) {
+                showError('Пожалуйста, введите корректный никнейм (не менее 3-х символов).');
+                return;
+            }
+
+            //Сброс интерфейса перед поиском
+            errorBanner.style.display = 'none';
+            dashboard.style.display = 'none';
+            loader.style.display = 'block';
+
+            try {
+                const response = await fetch(`/api/stats/${encodeURIComponent(nick)}`);
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Произошла непредвиденная ошибка при запросе к серверу.');
+                }
+
+                renderData(data);
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        function showError(msg) {
+            errorBanner.innerText = msg;
+            errorBanner.style.display = 'block';
+            dashboard.style.display = 'none';
+        }
+
+        function renderData(data) {
+            //Разбор структуры account_info
+            document.getElementById('txtNickname').innerText = data.account_info.nickname;
+            document.getElementById('txtAccountId').innerText = data.account_info.account_id;
+            document.getElementById('txtGlobalRating').innerText = data.account_info.global_rating.toLocaleString();
+            document.getElementById('txtLanguage').innerText = data.account_info.client_language;
+            document.getElementById('txtCreatedAt').innerText = data.account_info.created_at;
+            document.getElementById('txtLastBattle').innerText = data.account_info.last_battle;
+
+            //Обработка блока клана и аватара
+            const avatarDiv = document.getElementById('playerAvatar');
+            const clanStatus = document.getElementById('txtClanStatus');
+
+            if (data.clan) {
+                avatarDiv.innerHTML = `<img src="${data.clan.emblem}" alt="Clan Emblem">`;
+                clanStatus.innerHTML = `Состоит в клане: <span style="color: var(--accent-color); font-weight:700;">[${data.clan.tag}]</span> ${data.clan.name}`;
+            } else {
+                avatarDiv.innerHTML = `<svg width="32" height="32" viewBox="0 0 24 24" fill="#666"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>`;
+                clanStatus.innerText = 'Не состоит в клане';
+            }
+
+            //Общая статистика
+            document.getElementById('txtBattles').innerText = data.statistics.battles.toLocaleString();
+            document.getElementById('txtWinRate').innerText = data.statistics.win_rate;
+            document.getElementById('txtWins').innerText = data.statistics.wins.toLocaleString();
+            document.getElementById('txtLosses').innerText = data.statistics.losses.toLocaleString();
+            document.getElementById('txtDraws').innerText = data.statistics.draws.toLocaleString();
+            document.getElementById('txtHitsPercent').innerText = data.statistics.hits_percent;
+            document.getElementById('txtAvgFrags').innerText = data.statistics.avg_frags;
+            document.getElementById('txtSpotted').innerText = data.statistics.spotted.toLocaleString();
+
+            //Генерация списка ТОП-3 танков
+            const tankContainer = document.getElementById('tankListContainer');
+            tankContainer.innerHTML = '';
+
+            if (data.top_tanks && data.top_tanks.length > 0) {
+                data.top_tanks.forEach(tank => {
+                    const item = document.createElement('div');
+                    item.className = 'tank-item';
+
+                    const iconHtml = tank.icon
+                        ? `<img src="${tank.icon}" alt="${tank.name}">`
+                        : `<span style="font-size:10px; color:#555;">ТАНК</span>`;
+
+                    item.innerHTML = `
+                        <div class="tank-icon">${iconHtml}</div>
+                        <div class="tank-name">${tank.name}</div>
+                        <div class="tank-stats">
+                            Боёв: <span>${tank.battles.toLocaleString()}</span>
+                            <span class="win-badge">${tank.win_rate}%</span>
+                        </div>
+                    `;
+                    tankContainer.appendChild(item);
+                });
+            } else {
+                tankContainer.innerHTML = '<p style="color: var(--text-muted); padding: 10px 0;">Нет данных по технике аккаунта.</p>';
+            }
+
+            dashboard.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
